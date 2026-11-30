@@ -89,6 +89,7 @@ export type PreviewResult = {
 export type RunActionMsg = { type: "RUN_ACTION"; action: Action };
 export type PingMsg = { type: "PING_ACTIVE_TAB" };
 export type PreviewMsg = { type: "GET_SANITIZED_PREVIEW" };
+export type VisionBenchMsg = { type: "VISION_BENCH" };
 
 /** Messages: background -> content script */
 export type ExecuteActionMsg = { type: "EXECUTE_ACTION"; action: Action };
@@ -99,6 +100,7 @@ export type Msg =
   | RunActionMsg
   | PingMsg
   | PreviewMsg
+  | VisionBenchMsg
   | ExecuteActionMsg
   | ContentPingMsg
   | SnapshotMsg;

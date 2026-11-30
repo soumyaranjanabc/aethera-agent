@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { CSSProperties } from "react";
 import type { Action, ActionResult, PreviewResult } from "../shared/types";
 import { planCommand } from "./localPlanner";
+import { VisionPanel } from "./VisionPanel";
 
 const SAMPLE: Action = { type: "CLICK", x: 200, y: 200 };
 
@@ -98,6 +99,7 @@ export function App() {
           search for X · type X in Y · click/open Z · export Z · scroll down · press enter · chain with "then"
         </div>
       </div>
+      <VisionPanel />
 
       {/* ---------- Sanitized preview ---------- */}
       <div style={box}>
