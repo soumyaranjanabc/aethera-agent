@@ -1,7 +1,7 @@
 import type { LayoutNode } from "../shared/types";
 import { collectSnapshot } from "../sanitizer/domSanitizer";
 
-export type Want = "input" | "clickable";
+export type Want = "input" | "clickable" | "select";
 
 const norm = (s: string) =>
   s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
@@ -39,7 +39,9 @@ export function findTarget(
   let best: { node: LayoutNode; score: number } | null = null;
   for (const n of nodes) {
     if (!n.interactive) continue;
-    if (want === "input" ? !isTextInput(n) : n.tag === "input" && isTextInput(n)) continue;
+    if (want === "input" && !isTextInput(n)) continue;
+    if (want === "select" && n.tag !== "select") continue;
+    if (want === "clickable" && ((n.tag === "input" && isTextInput(n)) || n.tag === "select")) continue;
     const score = scoreLabel(n.text, query);
     if (score < minScore) continue;
     if (

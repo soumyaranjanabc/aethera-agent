@@ -19,13 +19,17 @@ export type TypeIntoAction = { type: "TYPE_INTO"; target: string; text: string; 
 /** Find a button/link/tab by its visible label, then click it. */
 export type ClickTargetAction = { type: "CLICK_TARGET"; target: string };
 
+/** Find a <select> dropdown by label and pick an option by value or visible label. */
+export type SelectOptionAction = { type: "SELECT_OPTION"; target: string; value: string };
+
 export type Action =
   | ClickAction
   | TypeAction
   | ScrollAction
   | PressAction
   | TypeIntoAction
-  | ClickTargetAction;
+  | ClickTargetAction
+  | SelectOptionAction;
 
 export type ActionResult = { ok: boolean; detail: string };
 
@@ -90,17 +94,41 @@ export type RunActionMsg = { type: "RUN_ACTION"; action: Action };
 export type PingMsg = { type: "PING_ACTIVE_TAB" };
 export type PreviewMsg = { type: "GET_SANITIZED_PREVIEW" };
 export type VisionBenchMsg = { type: "VISION_BENCH" };
+export type PlanCommandMsg = {
+  type: "PLAN_COMMAND";
+  instruction: string;
+  history?: { action_type: string; target?: string; ok: boolean }[];
+};
+export type WaitSettleMsg = { type: "WAIT_FOR_SETTLE" };
+
+export type PlanStepReply =
+  | {
+      ok: true;
+      source: "backend" | "local" | "local-fallback";
+      actions: Action[];
+      risks: { risky: boolean; reason?: string }[];
+      summary?: string;
+      done?: boolean;
+      timings: { snapshotMs: number; nameModelMs: number; plannerMs: number };
+    }
+  | { ok: false; error: string };
 
 /** Messages: background -> content script */
 export type ExecuteActionMsg = { type: "EXECUTE_ACTION"; action: Action };
 export type ContentPingMsg = { type: "PING" };
 export type SnapshotMsg = { type: "SNAPSHOT" };
+export type RecordStringsMsg = { type: "RECORD_STRINGS" };
+export type PrimeNamesMsg = { type: "PRIME_NAMES"; spans: Record<string, { type: "NAME"; start: number; end: number; confidence: number }[]> };
 
 export type Msg =
   | RunActionMsg
   | PingMsg
   | PreviewMsg
   | VisionBenchMsg
+  | PlanCommandMsg
+  | WaitSettleMsg
   | ExecuteActionMsg
   | ContentPingMsg
-  | SnapshotMsg;
+  | SnapshotMsg
+  | RecordStringsMsg
+  | PrimeNamesMsg;

@@ -125,6 +125,26 @@ function doClickTarget(target: string): ActionResult {
   return { ok: res.ok, detail: `Found "${hit.label}" at (${hit.x}, ${hit.y}). ${res.detail}` };
 }
 
+function doSelectOption(target: string, value: string): ActionResult {
+  const hit = resolveTarget(target, "select");
+  if (!hit) return { ok: false, detail: `No visible <select> matching "${target}"` };
+  const el = deepElementFromPoint(hit.x, hit.y);
+  if (!(el instanceof HTMLSelectElement)) {
+    return { ok: false, detail: `Target "${hit.label}" at (${hit.x}, ${hit.y}) is not a <select>` };
+  }
+  const q = value.trim().toLowerCase();
+  const opt = Array.from(el.options).find(
+    (o) => o.value.trim().toLowerCase() === q || (o.textContent ?? "").trim().toLowerCase() === q
+  ) ?? Array.from(el.options).find(
+    (o) => (o.textContent ?? "").trim().toLowerCase().includes(q)
+  );
+  if (!opt) return { ok: false, detail: `No option matching "${value}" in "${hit.label}"` };
+  el.value = opt.value;
+  el.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+  el.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+  return { ok: true, detail: `Selected "${opt.textContent?.trim() || opt.value}" in "${hit.label}"` };
+}
+
 export function executeAction(action: Action): ActionResult {
   try {
     switch (action.type) {
@@ -140,6 +160,8 @@ export function executeAction(action: Action): ActionResult {
         return doTypeInto(action.target, action.text, action.clear);
       case "CLICK_TARGET":
         return doClickTarget(action.target);
+      case "SELECT_OPTION":
+        return doSelectOption(action.target, action.value);
       default:
         return { ok: false, detail: `Unknown action: ${JSON.stringify(action)}` };
     }

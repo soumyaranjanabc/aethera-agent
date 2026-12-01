@@ -1,0 +1,19 @@
+services:
+  planner:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - .env
+    environment:
+      AETHERA_PROVIDER: ${AETHERA_PROVIDER:-fake}
+      AETHERA_REQUIRE_API_KEY: ${AETHERA_REQUIRE_API_KEY:-true}
+      AETHERA_API_KEYS: ${AETHERA_API_KEYS:-dev-local-change-me}
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aethera.local/schemas/action.schema.json",
+  "title": "AetheraPlanResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["actions"],
+  "properties": {
+    "actions": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 8,
+      "items": { "$ref": "#/$defs/Action" }
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 1500
+    },
+    "done": {
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "ClickAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "x", "y"],
+      "properties": {
+        "type": { "const": "CLICK" },
+        "x": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "y": { "type": "number", "minimum": 0, "maximum": 10000 }
+      }
+    },
+    "TypeAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "text"],
+      "properties": {
+        "type": { "const": "TYPE" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "x": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "y": { "type": "number", "minimum": 0, "maximum": 10000 }
+      }
+    },
+    "ScrollAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "dy"],
+      "properties": {
+        "type": { "const": "SCROLL" },
+        "dy": { "type": "number", "minimum": -5000, "maximum": 5000 },
+        "dx": { "type": "number", "minimum": -5000, "maximum": 5000 }
+      }
+    },
+    "PressAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "key"],
+      "properties": {
+        "type": { "const": "PRESS" },
+        "key": {
+          "type": "string",
+          "enum": ["Enter", "Escape", "Tab", "ArrowDown", "ArrowUp", "Backspace", "Space"]
+        }
+      }
+    },
+    "TypeIntoAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "target", "text"],
+      "properties": {
+        "type": { "const": "TYPE_INTO" },
+        "target": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "clear": { "type": "boolean" }
+      }
+    },
+    "ClickTargetAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "target"],
+      "properties": {
+        "type": { "const": "CLICK_TARGET" },
+        "target": { "type": "string", "minLength": 1, "maxLength": 120 }
+      }
+    },
+    "SelectOptionAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "target", "value"],
+      "properties": {
+        "type": { "const": "SELECT_OPTION" },
+        "target": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "value": { "type": "string", "minLength": 1, "maxLength": 120 }
+      }
+    },
+    "Action": {
+      "oneOf": [
+        { "$ref": "#/$defs/ClickAction" },
+        { "$ref": "#/$defs/TypeAction" },
+        { "$ref": "#/$defs/ScrollAction" },
+        { "$ref": "#/$defs/PressAction" },
+        { "$ref": "#/$defs/TypeIntoAction" },
+        { "$ref": "#/$defs/ClickTargetAction" },
+        { "$ref": "#/$defs/SelectOptionAction" }
+      ]
+    }
+  }
+}

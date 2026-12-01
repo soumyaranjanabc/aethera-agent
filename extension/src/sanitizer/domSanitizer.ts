@@ -1,5 +1,6 @@
 import type { LayoutNode, Rect, SanitizedSnapshot } from "../shared/types";
 import { detectPII, redactText, type PIIMatch } from "./detector";
+import { withNameModelSuppressed } from "./nameCache";
 
 export interface SanitizerOptions {
   /** Mask every <canvas> (fail closed; canvas pixels can't be text-scanned). */
@@ -109,7 +110,8 @@ function bump(ctx: Ctx, matches: PIIMatch[]) {
 function safeText(ctx: Ctx, raw: string): { text: string; count: number } {
   if (!ctx.o.includeText) return { text: "", count: 0 };
   const collapsed = raw.replace(/\s+/g, " ").trim().slice(0, 2000);
-  const red = redactText(collapsed); // redact BEFORE truncating so no token is cut in half
+  // Never run the statistical name model on interactive button/link/tab/input labels.
+  const red = withNameModelSuppressed(() => redactText(collapsed)); // redact BEFORE truncating so no token is cut in half
   return { text: red.text.slice(0, ctx.o.maxTextLen), count: red.matches.length };
 }
 
@@ -170,7 +172,11 @@ function handleText(node: Text, ctx: Ctx) {
   const parent = node.parentElement;
   if (parent && SKIP_TAGS.has(parent.tagName.toUpperCase())) return;
   const prefix = labelContext(node);
-  let matches: PIIMatch[] = detectPII(prefix + raw)
+  const inInteractive = Boolean(parent?.closest(INTERACTIVE_SEL));
+  const rawMatches = inInteractive
+    ? withNameModelSuppressed(() => detectPII(prefix + raw))
+    : detectPII(prefix + raw);
+  let matches: PIIMatch[] = rawMatches
     .filter((m) => m.end > prefix.length)
     .map((m) => ({
       ...m,
@@ -276,7 +282,15 @@ function handleElement(el: Element, ctx: Ctx): "descend" | "skip" {
     if (visible) {
       if (shouldMask) addMask(ctx, rect);
       const assoc = (el as HTMLInputElement).labels?.[0]?.textContent ?? "";
-      const label = el.getAttribute("aria-label") || assoc || el.getAttribute("placeholder") || el.getAttribute("title") || "";
+      const baseLabel = el.getAttribute("aria-label") || assoc || el.getAttribute("placeholder") || el.getAttribute("title") || "";
+      let label = baseLabel;
+      if (tag === "SELECT") {
+        const opts = Array.from((el as HTMLSelectElement).options)
+          .slice(0, 10)
+          .map((o) => (o.textContent ?? o.value ?? "").trim())
+          .filter(Boolean);
+        if (opts.length) label = `${baseLabel || "select"} [options: ${opts.join(" | ")}]`;
+      }
       addNode(ctx, {
         tag: tag.toLowerCase(),
         role: el.getAttribute("role") ?? (tag === "SELECT" ? "select" : "textbox"),

@@ -7,16 +7,25 @@ const btn: CSSProperties = { background: "#1f6feb", color: "#fff", border: 0, bo
 
 export function VisionPanel() {
   const [on, setOn] = useState(true);
+  const [nameOn, setNameOn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [out, setOut] = useState("");
 
   useEffect(() => {
-    chrome.storage.local.get("visionEnabled").then((r) => setOn(r.visionEnabled !== false));
+    chrome.storage.local.get(["visionEnabled", "nameModelEnabled"]).then((r) => {
+      setOn(r.visionEnabled !== false);
+      setNameOn(r.nameModelEnabled === true);
+    });
   }, []);
 
   const toggle = (v: boolean) => {
     setOn(v);
     void chrome.storage.local.set({ visionEnabled: v });
+  };
+
+  const toggleName = (v: boolean) => {
+    setNameOn(v);
+    void chrome.storage.local.set({ nameModelEnabled: v });
   };
 
   const bench = async () => {
@@ -28,11 +37,12 @@ export function VisionPanel() {
         setOut(`FAIL ${r?.error ?? "no reply"}`);
         return;
       }
-      const lines = r.rows.map((x) =>
-        x.ok
-          ? `${x.ep.padEnd(6)} load ${x.loadMs} ms | 1st run ${x.firstMs} ms | median ${x.medianMs} ms | min ${x.minMs} ms`
-          : `${x.ep.padEnd(6)} FAILED: ${x.error}`
-      );
+      const lines = r.rows.map((x) => {
+        const tag = `${x.model ?? "yolox"}/${x.ep}`.padEnd(16);
+        return x.ok
+          ? `${tag} load ${x.loadMs} ms | 1st run ${x.firstMs} ms | median ${x.medianMs} ms | min ${x.minMs} ms`
+          : `${tag} FAILED: ${x.error}`;
+      });
       setOut([`WebGPU adapter: ${r.gpu ? "yes" : "no"} | image ${r.imgW}x${r.imgH} | preprocess ${r.preMs} ms`, ...lines].join("\n"));
     } finally {
       setBusy(false);
@@ -41,11 +51,14 @@ export function VisionPanel() {
 
   return (
     <div style={box}>
-      <div style={{ marginBottom: 6 }}>Vision (on-device detector)</div>
-      <label style={{ fontSize: 13, display: "block", marginBottom: 8 }}>
-        <input type="checkbox" checked={on} onChange={(e) => toggle(e.target.checked)} /> Add model-detected PII boxes to the mask
+      <div style={{ marginBottom: 6 }}>On-Device Perception</div>
+      <label style={{ fontSize: 13, display: "block", marginBottom: 6 }}>
+        <input type="checkbox" checked={on} onChange={(e) => toggle(e.target.checked)} /> Add model-detected PII boxes to the mask (YOLOX)
       </label>
-      <button style={btn} onClick={bench} disabled={busy}>{busy ? "Working..." : "Run vision benchmark"}</button>
+      <label style={{ fontSize: 12, display: "block", marginBottom: 8, opacity: 0.85 }}>
+        <input type="checkbox" checked={nameOn} onChange={(e) => toggleName(e.target.checked)} /> Enable statistical name model (OFF by default; ~15-17% clean FP)
+      </label>
+      <button style={btn} onClick={bench} disabled={busy}>{busy ? "Working..." : "Run model benchmark"}</button>
       {out && <pre style={{ margin: "8px 0 0", fontSize: 11, whiteSpace: "pre-wrap" }}>{out}</pre>}
     </div>
   );

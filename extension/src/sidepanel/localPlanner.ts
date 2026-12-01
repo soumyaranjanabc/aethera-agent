@@ -29,6 +29,10 @@ function planOne(raw: string): Action[] | null {
     return [{ type: "TYPE_INTO", target: m[2] ? clean(m[2]) : "search", text: clean(m[1]), clear: true }];
   }
 
+  if ((m = c.match(/^select\s+(.+?)\s+(?:in|from|on)\s+(.+)$/i))) {
+    return [{ type: "SELECT_OPTION", target: clean(m[2]), value: clean(m[1]) }];
+  }
+
   if ((m = c.match(/^(click|tap|open|go to|select|press|export|download)\s+(?:on\s+)?(.+)$/i))) {
     const verb = m[1].toLowerCase();
     const rest = clean(m[2]);

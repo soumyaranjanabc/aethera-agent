@@ -51,12 +51,18 @@ rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist", { recursive: true });
 cpSync("public", "dist", { recursive: true });
 
-// ONNX Runtime Web: the WebGPU UMD bundle plus its wasm glue, loaded by offscreen.html
+// ONNX Runtime Web: only the files Chrome actually loads (ort.webgpu.min.js + asyncify.mjs/.wasm)
 const ortSrc = "node_modules/onnxruntime-web/dist";
+const ortNeeded = [
+  "ort.webgpu.min.js",
+  "ort-wasm-simd-threaded.asyncify.mjs",
+  "ort-wasm-simd-threaded.asyncify.wasm",
+];
 mkdirSync("dist/ort", { recursive: true });
 if (existsSync(ortSrc)) {
-  for (const f of readdirSync(ortSrc)) {
-    if (f === "ort.webgpu.min.js" || /^ort-wasm.*\.(wasm|mjs)$/.test(f)) cpSync(`${ortSrc}/${f}`, `dist/ort/${f}`);
+  for (const f of ortNeeded) {
+    if (existsSync(`${ortSrc}/${f}`)) cpSync(`${ortSrc}/${f}`, `dist/ort/${f}`);
+    else console.warn(`WARNING: missing ORT asset ${ortSrc}/${f}`);
   }
 }
 if (!existsSync("dist/ort/ort.webgpu.min.js")) {
@@ -65,10 +71,10 @@ if (!existsSync("dist/ort/ort.webgpu.min.js")) {
 
 // Models are git-ignored (shared via Drive). A missing model makes vision fail closed.
 mkdirSync("dist/models", { recursive: true });
-for (const m of ["aethera_det.onnx", "aethera_det_fp16.onnx"]) {
+for (const m of ["aethera_det.onnx", "aethera_det_fp16.onnx", "name_net.onnx"]) {
   const p = `../ml/models/${m}`;
   if (existsSync(p)) cpSync(p, `dist/models/${m}`);
-  else console.warn(`WARNING: ${p} is missing; vision will fail closed until it is added`);
+  else console.warn(`WARNING: ${p} is missing; that model will fail closed if enabled`);
 }
 
 const common = {
